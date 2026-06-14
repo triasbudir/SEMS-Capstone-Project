@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <link rel="icon" href="data:,">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SEMS Dashboard - Monitor dan kelola konsumsi energi listrik secara real-time dengan prediksi AI dan rekomendasi hemat energi.">
+  <title>SEMS Dashboard - Smart Energy Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+  <!-- jsPDF for export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  
+  <style>
+    @keyframes pulse {
+      0%, 100% { opacity:1; transform:scale(1); }
+      50% { opacity:0.5; transform:scale(1.2); }
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 16px 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      z-index: 10000;
+      animation: slideIn 0.3s ease-out;
+      max-width: 350px;
+      color: white;
+    }
+    .toast-error { background: #ef4444; }
+    .toast-success { background: #10b981; }
+    .toast-info { background: #3b82f6; }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+  ANOMALY BANNER - FIXED AT TOP
+  ═══════════════════════════════════════════════════════════════ -->
+  <div id="anomaly-banner" style="display:none; position:fixed; top:0; left:0; right:0; z-index:9999; background:#ef4444; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+    <div style="max-width:1200px; margin:0 auto; display:flex; align-items:center; gap:20px; flex-wrap:wrap;">
+      <div style="font-size:48px;">🚨</div>
+      <div style="flex:1; color:white;">
+        <h3 id="anomaly-title" style="margin:0 0 8px 0; font-size:24px; font-weight:bold;">ANOMALI TERDETEKSI!</h3>
+        <p id="anomaly-message" style="margin:4px 0; opacity:0.95;">Konsumsi listrik tidak normal</p>
+        <p style="font-size:14px; opacity:0.8;">Terdeteksi: <span id="anomaly-time">--:--</span></p>
+      </div>
+      <div style="display:flex; gap:12px;">
+        <button id="dismiss-buzzer-btn" style="background:white; color:#ef4444; border:none; padding:12px 24px; border-radius:8px; font-weight:bold; cursor:pointer;">
+          🔇 Matikan Buzzer
+        </button>
+        <button id="dismiss-alert-btn" style="background:rgba(255,255,255,0.2); color:white; border:2px solid white; padding:12px 24px; border-radius:8px; font-weight:bold; cursor:pointer;">
+          ✓ Abaikan
+        </button>
+      </div>
+      <div id="buzzer-status" style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.2); padding:8px 16px; border-radius:20px; color:white; font-weight:bold;">
+        <span style="animation:pulse 1s infinite;">🔊</span>
+        <span>Buzzer Aktif</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="pageLoader" class="page-loader">
+    <div class="spinner-large"></div>
+    <p>Memuat dashboard...</p>
+  </div>
+
+  <div id="dashboardContainer" class="dashboard-container" style="display:none;">
+    
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+          </svg>
+        </div>
+        <div class="sidebar-brand">
+          <h2>SEMS</h2>
+          <p>Energy Monitor</p>
+        </div>
+        <button id="sidebarToggle" class="sidebar-toggle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-menu">
+        <a href="#" class="menu-item active" data-tab="realtime">
+          <div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
+          <span class="menu-text">Real-time</span>
+        </a>
+        <a href="#" class="menu-item" data-tab="daily">
+          <div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <span class="menu-text">Data Harian</span>
+        </a>
+        <a href="#" class="menu-item" data-tab="monthly">
+          <div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <span class="menu-text">Data Bulanan</span>
+        </a>
+        <a href="#" class="menu-item" data-tab="prediction">
+          <div class="menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2-2z"/></svg></div>
+          <span class="menu-text">Prediksi & AI</span>
+        </a>
+      </nav>
+    </aside>
+
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <button id="mobileMenuBtn" class="mobile-menu-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="topbar-left">
+          <h1 id="pageTitle">Real-time Monitoring</h1>
+          <p id="pageSubtitle">Monitor konsumsi energi listrik secara real-time</p>
+        </div>
+        <div class="topbar-right">
+          <div class="user-menu">
+            <div class="user-info-top"><span id="userName" class="user-name">Loading...</span><span id="userMeter" class="user-meter">Meter: -</span></div>
+            <div id="userAvatar" class="user-avatar">--</div>
+          </div>
+          <button id="logoutBtn" class="btn btn-ghost">Logout</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+
+        <!-- ═══════════════════════════════════════════════════════════════
+        TAB REALTIME
+        ═══════════════════════════════════════════════════════════════ -->
+        <div id="tabRealtime" class="tab-content active">
+          <section class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-content">
+                <div class="metric-icon" style="background: linear-gradient(135deg, #60a5fa, #1e3a8a);"><svg viewBox="0 0 24 24" fill="white"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
+                <div><p class="metric-label">Tegangan</p><h2 id="voltageValue" class="metric-value">--- V</h2></div>
+              </div>
+              <div class="metric-badge" id="voltageBadge">Stabil</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-content">
+                <div class="metric-icon" style="background: linear-gradient(135deg, #6ef08b, #04c96a);"><svg viewBox="0 0 24 24" fill="white"><text x="50%" y="50%" text-anchor="middle" dy="0.35em" font-size="14" font-weight="700">A</text></svg></div>
+                <div><p class="metric-label">Arus Listrik</p><h2 id="currentValue" class="metric-value">--- A</h2></div>
+              </div>
+              <div class="metric-badge">Normal</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-content">
+                <div class="metric-icon" style="background: linear-gradient(135deg, #fbbf24, #f59e0b);"><svg viewBox="0 0 24 24" fill="white"><path d="M12 2v20M6 8h12M6 14h12M6 20h12" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div><p class="metric-label">Daya Aktif</p><h2 id="powerValue" class="metric-value">--- W</h2></div>
+              </div>
+              <div class="metric-badge" id="powerBadge">Rendah</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-content">
+                <div class="metric-icon" style="background: linear-gradient(135deg, #a78bfa, #8b5cf6);"><svg viewBox="0 0 24 24" fill="white"><circle cx="12" cy="12" r="10" stroke="white" stroke-width="2" fill="none"/><path d="M12 6v6l4 2" stroke="white" stroke-width="2" stroke-linecap="round"/></svg></div>
+                <div><p class="metric-label">Frekuensi</p><h2 id="frequencyValue" class="metric-value">--- Hz</h2></div>
+              </div>
+              <div class="metric-badge" id="frequencyBadge">Stabil</div>
+            </div>
+          </section>
+
+          <section class="charts-grid">
+            <div class="chart-card span-8">
+              <div class="chart-header">
+                <div><h3>Konsumsi Energi Real-time</h3><p class="chart-subtitle">Update setiap 30 detik dari ESP32</p></div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <label style="font-size: 12px; color: #94a3b8;">Range:</label>
+                  <select id="timeRangeSelector" style="background: #0b1726; border: 1px solid rgba(96, 165, 250, 0.2); padding: 6px 12px; border-radius: 6px; color: #e6eef8; font-size: 12px; cursor: pointer;">
+                    <option value="60000">1 menit</option>
+                    <option value="180000">3 menit</option>
+                    <option value="300000" selected>5 menit</option>
+                    <option value="600000">10 menit</option>
+                    <option value="3600000">1 jam</option>
+                  </select>
+                </div>
+              </div>
+              <div class="chart-container"><canvas id="energyChart"></canvas></div>
+            </div>
+            <div class="chart-card span-4">
+              <div class="chart-header">
+                <div><h3>Daya (Watt)</h3><p class="chart-subtitle">Real-time power consumption</p></div>
+                <div id="pfDisplay" style="font-size: 14px; color: #60a5fa; font-weight: 600;">PF: ---</div>
+              </div>
+              <div class="chart-container"><canvas id="powerChart"></canvas></div>
+            </div>
+          </section>
+
+          <section class="summary-grid">
+            <div class="summary-card">
+              <p class="summary-label">ENERGI HARI INI</p>
+              <h2 id="todayEnergy" class="summary-value">0.00 kWh</h2>
+            </div>
+            <div class="summary-card">
+              <p class="summary-label">ESTIMASI BIAYA HARI INI</p>
+              <h2 id="todayCost" class="summary-value">Rp 0</h2>
+            </div>
+            <div class="summary-card">
+              <p class="summary-label">PROYEKSI ENERGI BULAN INI</p>
+              <h2 id="monthlyEnergy" class="summary-value">0.00 kWh</h2>
+            </div>
+            <div class="summary-card">
+              <p class="summary-label">PROYEKSI BIAYA BULAN INI</p>
+              <h2 id="monthlyCost" class="summary-value">Rp 0</h2>
+            </div>
+            <div class="summary-card">
+              <p class="summary-label">POWER FACTOR</p>
+              <h2 id="pfSummary" class="summary-value">---</h2>
+            </div>
+            <div class="summary-card">
+              <p class="summary-label">SUHU RUANGAN</p>
+              <h2 id="temperature" class="summary-value">--- °C</h2>
+            </div>
+            <div class="summary-card">
+              <p class="summary-label">KELEMBABAN</p>
+              <h2 id="humidity" class="summary-value">--- %</h2>
+            </div>
+          </section>
+
+          <section class="info-section">
+            <div class="info-card">
+              <h3>Status Perangkat</h3>
+              <div class="device-list">
+                <div class="device-item"><span>ESP32 Monitoring</span><span id="deviceStatusESP32" class="status-badge status-offline">● Offline</span></div>
+                <div class="device-item"><span>Sensor PZEM-004T</span><span id="deviceStatusPZEM" class="status-badge status-offline">● Offline</span></div>
+                <div class="device-item"><span>Sensor DHT22</span><span id="deviceStatusDHT" class="status-badge status-offline">● Offline</span></div>
+                <div class="device-item"><span>RTC DS3231</span><span id="deviceStatusRTC" class="status-badge status-offline">● Offline</span></div>
+              </div>
+            </div>
+            <div class="info-card">
+              <h3>Notifikasi Sistem</h3>
+              <div id="notificationList" class="notification-list">
+                <div class="notification-item"><div class="notif-icon">⏳</div><div><p class="notif-title">Menunggu data...</p><p class="notif-time">Connecting to ESP32</p></div></div>
+              </div>
+            </div>
+            
+            <!-- ANOMALY HISTORY SECTION -->
+            <div class="info-card">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3>🚨 Riwayat Anomali</h3>
+                <button id="clear-history-btn" style="background: #1e293b; border: 1px solid #334155; color: #94a3b8; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;">Clear</button>
+              </div>
+              <div id="anomaly-history-list" style="max-height: 300px; overflow-y: auto;">
+                <p style="text-align:center; color:#64748b; padding:40px 20px;">Belum ada anomali terdeteksi</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+        TAB DAILY
+        ═══════════════════════════════════════════════════════════════ -->
+        <div id="tabDaily" class="tab-content">
+          <div class="page-header">
+            <h2>Data Harian</h2>
+            <p>Lihat riwayat konsumsi energi per hari</p>
+          </div>
+          <div class="filter-section">
+            <div class="filter-grid">
+              <div class="filter-group"><label for="dailyDatePicker">Pilih Tanggal</label><input type="date" id="dailyDatePicker" /></div>
+              <div class="filter-group"><button id="loadDailyBtn" class="btn btn-primary">Tampilkan Data</button></div>
+              <div class="filter-group"><button id="exportDailyBtn" class="btn btn-ghost" onclick="exportCurrentDailyData()">📥 Export CSV</button></div>
+            </div>
+          </div>
+          
+          <div id="dailyEmptyState" class="empty-state" style="text-align: center; padding: 40px; background: #0f172a; border-radius: 12px; border: 1px dashed #334155; margin-top: 20px;">
+            <div style="font-size: 40px; margin-bottom: 10px;">📅</div>
+            <h3 style="color: #e2e8f0;">Pilih Tanggal</h3>
+            <p style="color: #94a3b8;">Silakan pilih tanggal di atas untuk melihat detail konsumsi.</p>
+          </div>
+
+          <div id="dailySummary" style="display:none; margin-top: 20px;">
+            <div class="stats-grid">
+              <div class="stat-card"><p class="stat-label">Total Energi</p><h2 id="dailyTotalEnergy" class="stat-value">--- kWh</h2></div>
+              <div class="stat-card"><p class="stat-label">Total Biaya</p><h2 id="dailyTotalCost" class="stat-value">Rp ---</h2></div>
+              <div class="stat-card"><p class="stat-label">Daya Rata-rata</p><h2 id="dailyAvgPower" class="stat-value">--- W</h2></div>
+              <div class="stat-card"><p class="stat-label">Jam Puncak</p><h2 id="dailyPeakHour" class="stat-value">--:--</h2></div>
+            </div>
+            
+            <div class="chart-card span-12" style="margin-top: 24px;">
+              <div class="chart-header">
+                <div>
+                  <h3>Konsumsi Energi & Daya Per Jam</h3>
+                  <p class="chart-subtitle">Bar: Energi (kWh) | Line: Daya rata-rata (W)</p>
+                </div>
+              </div>
+              <div class="chart-container" style="height: 400px;">
+                <canvas id="dailyHourlyChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+        TAB MONTHLY
+        ═══════════════════════════════════════════════════════════════ -->
+        <div id="tabMonthly" class="tab-content">
+          <div class="page-header">
+            <h2>Data Bulanan</h2>
+            <p>Lihat ringkasan konsumsi energi per bulan</p>
+          </div>
+          <div class="filter-section">
+            <div class="filter-grid">
+              <div class="filter-group"><label for="monthlyDatePicker">Pilih Bulan</label><input type="month" id="monthlyDatePicker" /></div>
+              <div class="filter-group"><button id="loadMonthlyBtn" class="btn btn-primary">Tampilkan Data</button></div>
+              <div class="filter-group"><button id="exportMonthlyBtn" class="btn btn-ghost" onclick="exportCurrentMonthlyData()">📥 Export CSV</button></div>
+            </div>
+          </div>
+
+          <div id="monthlyEmptyState" class="empty-state" style="text-align: center; padding: 40px; background: #0f172a; border-radius: 12px; border: 1px dashed #334155; margin-top: 20px;">
+            <div style="font-size: 40px; margin-bottom: 10px;">📊</div>
+            <h3 style="color: #e2e8f0;">Pilih Bulan</h3>
+            <p style="color: #94a3b8;">Silakan pilih bulan di atas untuk melihat ringkasan.</p>
+          </div>
+
+          <div id="monthlySummary" style="display:none; margin-top: 20px;">
+            <div class="stats-grid">
+              <div class="stat-card"><p class="stat-label">Total Energi Bulan Ini</p><h2 id="monthlyTotalEnergy" class="stat-value">--- kWh</h2></div>
+              <div class="stat-card"><p class="stat-label">Total Biaya</p><h2 id="monthlyTotalCost" class="stat-value">Rp ---</h2></div>
+              <div class="stat-card"><p class="stat-label">Rata-rata Harian</p><h2 id="monthlyAvgDaily" class="stat-value">--- kWh</h2></div>
+              <div class="stat-card"><p class="stat-label">Jumlah Hari</p><h2 id="monthlyDaysCount" class="stat-value">--- hari</h2></div>
+            </div>
+            <div class="chart-card span-12" style="margin-top: 24px;">
+              <div class="chart-header"><div><h3>Tren Konsumsi Harian</h3><p class="chart-subtitle">Grafik konsumsi energi per hari dalam sebulan</p></div></div>
+              <div class="chart-container"><canvas id="monthlyChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════
+        TAB PREDICTION
+        ═══════════════════════════════════════════════════════════════ -->
+        <div id="tabPrediction" class="tab-content">
+          <div class="page-header">
+            <h2>Prediksi & Rekomendasi AI</h2>
+            <p>Analisis AI untuk estimasi tagihan listrik dan rekomendasi hemat energi</p>
+          </div>
+
+          <div class="filter-section" style="margin-bottom: 24px;">
+            <div class="filter-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+              
+              <div class="filter-group">
+                <label style="color: #94a3b8; font-size: 12px; margin-bottom: 5px; display: block;">Daya Listrik (VA)</label>
+                <select id="predDaya" class="form-input" style="width: 100%; background: #0f172a; border: 1px solid #1e293b; color: white; padding: 12px; border-radius: 8px; font-size: 14px;">
+                  <option value="450">450 VA (Subsidi)</option>
+                  <option value="900">900 VA</option>
+                  <option value="1300" selected>1300 VA</option>
+                  <option value="2200">2200 VA</option>
+                  <option value="3500">3500 VA</option>
+                  <option value="5500">5500 VA</option>
+                </select>
+              </div>
+
+              <div class="filter-group">
+                <label style="color: #94a3b8; font-size: 12px; margin-bottom: 5px; display: block;">Bulan Target</label>
+                <input type="month" id="predBulan" class="form-input" style="width: 100%; background: #0f172a; border: 1px solid #1e293b; color: white; padding: 12px; border-radius: 8px; font-size: 14px;">
+              </div>
+
+              <div class="filter-group" style="display: flex; align-items: flex-end;">
+                <button id="btnPredict" class="btn btn-primary" style="width: 100%; padding: 12px 20px; background: linear-gradient(135deg, #60a5fa, #3b82f6); border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer;">
+                  🔮 Prediksi Sekarang
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-grid" style="margin-bottom: 24px;">
+            <div class="stat-card">
+              <p class="stat-label">Prediksi Konsumsi</p>
+              <h2 id="predEnergy" class="stat-value" style="color: #60a5fa;">--- kWh</h2>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Estimasi Biaya</p>
+              <h2 id="predCost" class="stat-value" style="color: #fbbf24;">Rp ---</h2>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Akurasi Model</p>
+              <h2 id="predConfidence" class="stat-value" style="color: #4ade80;">--- %</h2>
+            </div>
+            <div class="stat-card">
+              <p class="stat-label">Status API</p>
+              <h2 id="apiStatus" class="stat-value" style="color: #94a3b8;">Checking...</h2>
+            </div>
+          </div>
+
+          <div class="info-card" style="margin-top: 24px;">
+            <h3>💡 Rekomendasi AI</h3>
+            <div id="aiRecommendationList" style="overflow: visible;">
+              <div class="notification-item">
+                <div class="notif-icon">🤖</div>
+                <div>
+                  <p class="notif-title">Menunggu Prediksi</p>
+                  <p class="notif-time">Klik tombol "Prediksi Sekarang" untuk memulai analisis.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+  FIREBASE & SCRIPTS
+  ═══════════════════════════════════════════════════════════════ -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/config.js"></script>
+
+  <!-- Core Scripts -->
+  <script src="js/utils.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/history.js"></script>
+  
+  <!-- Feature Scripts - FIXED: Load semua script yang diperlukan -->
+  <script src="js/export-functions.js"></script>
+  <script src="js/prediction.js"></script>
+  <script src="js/Recommendation.js"></script>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+  ANOMALY ALERT SYSTEM - INTEGRATED
+  ═══════════════════════════════════════════════════════════════ -->
+  <script>
+    // FIXED: Menggunakan nama variabel berbeda untuk menghindari konflik dengan dashboard.js
+    // Anomaly uses centralized config
+    const ANOMALY_DEVICE_ID = SEMS_DEVICE_ID;
+    let anomalyUnsubscribe = null;
+    let currentAnomalyId = null;
+    let soundEnabled = true;
+
+    function startAnomalyMonitoring() {
+      console.log('🚨 Starting anomaly monitoring...');
+      
+      // Listen to ESP32 alerts
+      database.ref(`devices/${ANOMALY_DEVICE_ID}/alerts`).on('value', (snapshot) => {
+        const alertData = snapshot.val();
+        
+        if (alertData && alertData.buzzerActive) {
+          showAnomalyBanner(alertData);
+          addToAnomalyHistory(alertData);
+          if (soundEnabled) playBeep();
+        } else {
+          hideAnomalyBanner();
+        }
+      });
+    }
+
+    function showAnomalyBanner(alertData) {
+      const banner = document.getElementById('anomaly-banner');
+      const title = document.getElementById('anomaly-title');
+      const message = document.getElementById('anomaly-message');
+      const time = document.getElementById('anomaly-time');
+      const buzzerStatus = document.getElementById('buzzer-status');
+      
+      title.textContent = alertData.type ? alertData.type.replace(/_/g, ' ') : 'ANOMALI TERDETEKSI';
+      message.textContent = alertData.message || 'Kondisi tidak normal terdeteksi';
+      time.textContent = new Date().toLocaleTimeString('id-ID');
+      
+      buzzerStatus.style.display = alertData.buzzerActive ? 'flex' : 'none';
+      banner.style.display = 'block';
+      document.body.style.paddingTop = '100px';
+    }
+
+    function hideAnomalyBanner() {
+      document.getElementById('anomaly-banner').style.display = 'none';
+      document.body.style.paddingTop = '0';
+    }
+
+    // Dismiss buzzer button
+    document.getElementById('dismiss-buzzer-btn').addEventListener('click', function() {
+      database.ref(`devices/${ANOMALY_DEVICE_ID}/alerts/buzzerActive`).set(false);
+      document.getElementById('buzzer-status').style.display = 'none';
+      soundEnabled = false;
+    });
+
+    // Dismiss alert button
+    document.getElementById('dismiss-alert-btn').addEventListener('click', function() {
+      hideAnomalyBanner();
+    });
+
+    function addToAnomalyHistory(alertData) {
+      const list = document.getElementById('anomaly-history-list');
+      
+      // Remove empty message if exists
+      const emptyMsg = list.querySelector('p');
+      if (emptyMsg) emptyMsg.remove();
+      
+      const item = document.createElement('div');
+      item.style.cssText = 'display:flex; gap:12px; padding:12px; background:rgba(239,68,68,0.1); border-radius:8px; margin-bottom:8px; border-left:3px solid #ef4444;';
+      
+      item.innerHTML = `
+        <div style="font-size:20px;">🚨</div>
+        <div style="flex:1;">
+          <div style="font-weight:600; color:#ef4444;">${escapeHtml(alertData.type) || 'ANOMALY'}</div>
+          <div style="color:#e6eef8; font-size:13px;">${escapeHtml(alertData.message) || 'Anomali terdeteksi'}</div>
+          <div style="color:#64748b; font-size:11px; margin-top:4px;">${new Date().toLocaleString('id-ID')}</div>
+        </div>
+      `;
+      
+      list.insertBefore(item, list.firstChild);
+      
+      // Keep only last 10
+      while (list.children.length > 10) {
+        list.removeChild(list.lastChild);
+      }
+    }
+
+    // Clear history
+    document.getElementById('clear-history-btn').addEventListener('click', function() {
+      const list = document.getElementById('anomaly-history-list');
+      list.innerHTML = '<p style="text-align:center; color:#64748b; padding:40px 20px;">Belum ada anomali terdeteksi</p>';
+      database.ref(`devices/${ANOMALY_DEVICE_ID}/alertHistory`).remove();
+    });
+
+    // Play beep sound
+    function playBeep() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        oscillator.frequency.value = 800;
+        oscillator.type = 'sine';
+        
+        gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+        
+        oscillator.start(audioCtx.currentTime);
+        oscillator.stop(audioCtx.currentTime + 0.5);
+      } catch (e) {
+        console.warn('Cannot play sound:', e);
+      }
+    }
+
+    // Start monitoring when authenticated
+    firebase.auth().onAuthStateChanged((user) => {
+      if (user) {
+        startAnomalyMonitoring();
+      }
+    });
+
+    console.log('✓ Anomaly alert system loaded');
+  </script>
+
+  <!-- PREDICTION & RECOMMENDATION: Handled by prediction.js and Recommendation.js -->
+  <!-- REMOVED: Inline script yang menduplikasi prediction.js telah dihapus untuk menghindari double event listener -->
+
+  <!-- ═══════════════════════════════════════════════════════════════
+  EXPORT HELPER FUNCTIONS
+  ═══════════════════════════════════════════════════════════════ -->
+  <script>
+    // Export current daily data
+    function exportCurrentDailyData() {
+      const date = document.getElementById('dailyDatePicker').value;
+      if (!date) {
+        showToast('Pilih tanggal terlebih dahulu!', 'error');
+        return;
+      }
+      exportHourlyDataToExcel(date);
+    }
+    
+    // Export current monthly data
+    function exportCurrentMonthlyData() {
+      const month = document.getElementById('monthlyDatePicker').value;
+      if (!month) {
+        showToast('Pilih bulan terlebih dahulu!', 'error');
+        return;
+      }
+      const year = month.split('-')[0];
+      const monthNum = month.split('-')[1];
+      const startDate = `${month}-01`;
+      const endDate = `${month}-${new Date(year, monthNum, 0).getDate()}`;
+      exportDailyDataToExcel(startDate, endDate);
+    }
+  </script>
+
+</body>
+</html>

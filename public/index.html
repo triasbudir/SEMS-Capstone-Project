@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SEMS - Smart Energy Management System. Sistem monitoring dan manajemen konsumsi energi listrik berbasis IoT dengan prediksi AI.">
+  <title>SEMS - Smart Energy Management System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="auth-page">
+  
+  <!-- Auth Container -->
+  <div class="auth-container">
+    <div class="auth-card">
+      
+      <!-- Header with Logo -->
+      <div class="auth-header">
+        <div class="bolt-wrap">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="gradient" x1="0" x2="1">
+                <stop offset="0" stop-color="#6ef08b"/>
+                <stop offset="1" stop-color="#60a5fa"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#gradient)" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="auth-title">SEMS</h1>
+          <p class="auth-subtitle">Smart Energy Management System</p>
+        </div>
+      </div>
+
+      <!-- Success Message (hidden by default) -->
+      <div id="successMessage" class="success-message" style="display:none;">
+        ✓ Pendaftaran berhasil! Silakan masuk dengan akun Anda.
+      </div>
+
+      <!-- Error Message (hidden by default) -->
+      <div id="errorMessage" class="error-message" style="display:none;"></div>
+
+      <!-- Loading Indicator -->
+      <div id="loadingIndicator" class="loading" style="display:none;">
+        <div class="spinner"></div>
+        <p>Memproses...</p>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" class="auth-form">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" required placeholder="nama@email.com" />
+        </div>
+        
+        <div class="form-group">
+          <label for="loginPassword">Kata Sandi</label>
+          <div class="password-wrap">
+            <input id="loginPassword" type="password" required placeholder="Masukkan kata sandi" minlength="6" />
+            <button type="button" class="eye-btn" data-target="loginPassword">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="loginCustomerId">Nomor ID Pelanggan PLN</label>
+          <input id="loginCustomerId" type="text" required placeholder="Contoh: 12345678901" 
+                 pattern="\d{11,}" inputmode="numeric" minlength="11" />
+          <small class="form-hint">Minimal 11 digit angka</small>
+        </div>
+
+        <div class="auth-actions">
+          <button type="submit" class="btn btn-primary">Masuk</button>
+          <button type="button" id="switchToRegister" class="btn btn-ghost">Daftar</button>
+        </div>
+
+        <div class="auth-switch">
+          Belum punya akun? <a id="linkToRegister">Daftar sekarang</a><br>
+          <a id="linkToForgot" style="margin-top: 10px; display: inline-block;">Lupa Kata Sandi?</a>
+        </div>
+      </form>
+
+      <!-- REGISTER FORM (hidden by default) -->
+      <form id="registerForm" class="auth-form" style="display:none;">
+        <div class="form-group">
+          <label for="regName">Nama Lengkap</label>
+          <input id="regName" type="text" required placeholder="Nama lengkap Anda" />
+        </div>
+
+        <div class="form-group">
+          <label for="regEmail">Email</label>
+          <input id="regEmail" type="email" required placeholder="nama@email.com" />
+        </div>
+        
+        <div class="form-group">
+          <label for="regPassword">Kata Sandi</label>
+          <div class="password-wrap">
+            <input id="regPassword" type="password" required placeholder="Buat kata sandi (min 6 karakter)" minlength="6" />
+            <button type="button" class="eye-btn" data-target="regPassword">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+          <small class="form-hint">Minimal 6 karakter</small>
+        </div>
+
+        <div class="form-group">
+          <label for="regCustomerId">Nomor ID Pelanggan PLN</label>
+          <input id="regCustomerId" type="text" required placeholder="Nomor ID PLN (min 11 angka)" 
+                 pattern="\d{11,}" inputmode="numeric" minlength="11" />
+          <small class="form-hint">Minimal 11 digit angka</small>
+        </div>
+
+        <div class="form-group">
+          <label for="regDaya">Daya Listrik Terpasang</label>
+          <select id="regDaya" required style="width:100%; background:#0f172a; border:1px solid #1e293b; color:white; padding:12px; border-radius:8px; font-size:14px; cursor:pointer;">
+            <option value="">-- Pilih Daya --</option>
+            <option value="450">450 VA — Golongan R-1/TR (Subsidi)</option>
+            <option value="900">900 VA — Golongan R-1/TR</option>
+            <option value="1300">1.300 VA — Golongan R-1/TR</option>
+            <option value="2200">2.200 VA — Golongan R-1/TR</option>
+            <option value="3500">3.500 VA — Golongan R-2/TR</option>
+            <option value="5500">5.500 VA — Golongan R-2/TR</option>
+          </select>
+          <small id="tarifInfo" class="form-hint" style="color:#60a5fa;"></small>
+        </div>
+
+        <div class="auth-actions">
+          <button type="submit" class="btn btn-primary">Daftar</button>
+          <button type="button" id="switchToLogin" class="btn btn-ghost">Kembali</button>
+        </div>
+
+        <div class="auth-switch">
+          Sudah punya akun? <a id="linkToLogin">Masuk di sini</a>
+        </div>
+      </form>
+
+      <!-- FORGOT PASSWORD FORM (hidden by default) -->
+      <form id="forgotForm" class="auth-form" style="display:none;">
+        <div style="margin-bottom: 16px; text-align: center; color: var(--text-muted); font-size: 14px;">
+          Masukkan email Anda untuk mereset kata sandi.
+        </div>
+        <div class="form-group">
+          <label for="forgotEmail">Email Terdaftar</label>
+          <input id="forgotEmail" type="email" required placeholder="nama@email.com" />
+        </div>
+        
+        <div class="auth-actions">
+          <button type="submit" class="btn btn-primary">Kirim Tautan</button>
+          <button type="button" id="switchToLoginFromForgot" class="btn btn-ghost">Kembali</button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+  <!-- Our Scripts -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,224 @@
+/* ===================================
+   SEMS - Global Styles (main.css)
+   =================================== */
+
+:root {
+  --bg: #0b1220;
+  --card: #0f1724;
+  --text-main: #e6eef8;
+  --text-muted: #94a3b8;
+  --blue: #60a5fa;
+  --deep-blue: #1e3a8a;
+  --neon: #6ef08b;
+  --red: #ef4444;
+  --shadow: 0 8px 30px rgba(2, 6, 23, 0.6);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text-main);
+  line-height: 1.6;
+  font-size: 14px;
+}
+
+/* ===================================
+   BUTTONS
+   =================================== */
+
+.btn {
+  padding: 12px 24px;
+  border-radius: 10px;
+  border: none;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: inherit;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--blue), var(--deep-blue));
+  color: white;
+  box-shadow: 0 8px 24px rgba(96, 165, 250, 0.15);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(96, 165, 250, 0.25);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1.5px solid rgba(96, 165, 250, 0.2);
+  color: var(--text-muted);
+}
+
+.btn-ghost:hover {
+  background: rgba(96, 165, 250, 0.05);
+  border-color: rgba(96, 165, 250, 0.4);
+}
+
+/* ===================================
+   FORM ELEMENTS
+   =================================== */
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  font-size: 12px;
+  color: #a0aec0;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.form-group input {
+  background: #0b1726;
+  border: 1.5px solid rgba(96, 165, 250, 0.1);
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: var(--text-main);
+  outline: none;
+  font-size: 14px;
+  transition: all 0.3s ease;
+  font-family: inherit;
+}
+
+.form-group input:focus {
+  border-color: rgba(96, 165, 250, 0.4);
+  background: #0f1a2e;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.1);
+}
+
+.form-group input::placeholder {
+  color: rgba(152, 160, 179, 0.5);
+}
+
+.form-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* ===================================
+   PASSWORD INPUT WITH EYE BUTTON
+   =================================== */
+
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.eye-btn {
+  position: absolute;
+  right: 8px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.eye-btn:hover {
+  background: rgba(96, 165, 250, 0.04);
+  color: #cfe8ff;
+}
+
+.eye-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+/* ===================================
+   LOADING SPINNER
+   =================================== */
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(96, 165, 250, 0.1);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ===================================
+   MESSAGES
+   =================================== */
+
+.success-message {
+  background: rgba(110, 240, 139, 0.1);
+  border: 1.5px solid rgba(110, 240, 139, 0.3);
+  color: var(--neon);
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: center;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+.error-message {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1.5px solid rgba(239, 68, 68, 0.3);
+  color: #ff8a80;
+  padding: 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  text-align: center;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+/* ===================================
+   RESPONSIVE
+   =================================== */
+
+@media (max-width: 768px) {
+  html, body {
+    font-size: 13px;
+  }
+  
+  .btn {
+    padding: 10px 20px;
+    font-size: 13px;
+  }
+}

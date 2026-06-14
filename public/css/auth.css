@@ -1,0 +1,144 @@
+/* ===================================
+   SEMS - Auth Page Styles (auth.css)
+   =================================== */
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(135deg, #0b1220 0%, #1a1f2e 100%);
+}
+
+/* ===================================
+   AUTH CONTAINER
+   =================================== */
+
+.auth-container {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-card {
+  background: #07101a;
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: 0 20px 60px rgba(2, 6, 23, 0.95);
+  border: 1px solid rgba(96, 165, 250, 0.1);
+}
+
+/* ===================================
+   AUTH HEADER
+   =================================== */
+
+.auth-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.bolt-wrap {
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #60a5fa, #1e3a8a);
+  box-shadow: 0 12px 32px rgba(96, 165, 250, 0.2);
+  flex-shrink: 0;
+}
+
+.bolt-wrap svg {
+  width: 48px;
+  height: 48px;
+  filter: drop-shadow(0 4px 8px rgba(110, 240, 139, 0.2));
+}
+
+.auth-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text-main);
+}
+
+.auth-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 4px 0 0;
+}
+
+/* ===================================
+   AUTH FORM
+   =================================== */
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.auth-actions .btn {
+  flex: 1;
+}
+
+.auth-switch {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-top: 16px;
+  line-height: 1.6;
+}
+
+.auth-switch a {
+  color: var(--blue);
+  cursor: pointer;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.3s;
+}
+
+.auth-switch a:hover {
+  color: #93c5fd;
+  text-decoration: underline;
+}
+
+/* ===================================
+   RESPONSIVE
+   =================================== */
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 24px;
+  }
+  
+  .auth-header {
+    gap: 12px;
+  }
+  
+  .bolt-wrap {
+    width: 60px;
+    height: 60px;
+  }
+  
+  .bolt-wrap svg {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .auth-title {
+    font-size: 18px;
+  }
+  
+  .auth-subtitle {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "smes-project-capstone"
+  },
+  "targets": {
+    "smes-project-capstone": {
+      "hosting": {
+        "sems": [
+          "sems-project-capstone"
+        ],
+        "smes": [
+          "smes-project-capstone"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}
